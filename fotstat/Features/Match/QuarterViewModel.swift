@@ -1,11 +1,6 @@
 import Foundation
 import Combine
 
-extension Notification.Name {
-    /// 경기 상세 화면에서 경기가 삭제되면 목록 화면이 로컬 반영하도록 알림
-    static let matchDeleted = Notification.Name("fotstat.matchDeleted")
-}
-
 struct QuarterSummary: Identifiable {
     let quarter: Quarter
     let homeGoals: Int

@@ -1,11 +1,6 @@
 import Foundation
 import Combine
 
-extension Notification.Name {
-    /// 부상 등록·수정·삭제 시 홈 부상 섹션·통계 등 다른 탭 화면이 재조회하도록 알림
-    static let injuryChanged = Notification.Name("fotstat.injuryChanged")
-}
-
 @MainActor
 final class InjuryViewModel: ObservableObject {
     @Published var injuries: [Injury] = []

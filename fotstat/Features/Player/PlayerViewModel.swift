@@ -1,13 +1,6 @@
 import Foundation
 import Combine
 
-extension Notification.Name {
-    /// 선수 삭제 시 부상 명단·통계 등 다른 탭 화면이 재조회하도록 알림
-    static let playerDeleted = Notification.Name("fotstat.playerDeleted")
-    /// 선수 정보 수정 시 선수단 목록 등 다른 화면이 재조회하도록 알림
-    static let playerChanged = Notification.Name("fotstat.playerChanged")
-}
-
 @MainActor
 final class PlayerViewModel: LoadableViewModel {
     @Published var players: [Player] = []
