@@ -13,47 +13,25 @@ struct MatchFormView: View {
             t.bg.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                HStack {
-                    Button { dismiss() } label: {
-                        Text("취소").foregroundColor(t.textSec)
-                    }
-                    Spacer()
-                    Text("경기 추가")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(t.text)
-                    Spacer()
-                    Button {
+                FSSheetHeader(title: "경기 추가") {
+                    FSSaveButton(isSaving: false, isEnabled: !awayName.isEmpty) {
                         onSave(awayName, matchDate)
                         dismiss()
-                    } label: {
-                        Text("저장")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundColor(awayName.isEmpty ? t.textSec : t.accent)
                     }
-                    .disabled(awayName.isEmpty)
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-                .padding(.bottom, 32)
 
                 VStack(spacing: 12) {
                     TextField("상대팀 이름", text: $awayName)
                         .font(.system(size: 16))
                         .foregroundColor(t.text)
                         .padding(.horizontal, 16)
-                        .frame(height: 52)
-                        .background(t.bgElev)
-                        .cornerRadius(10)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(t.line, lineWidth: 0.5))
+                        .fsFieldBox()
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
 
                     DatePicker("경기 일시", selection: $matchDate, displayedComponents: [.date, .hourAndMinute])
                         .padding(.horizontal, 16)
-                        .frame(height: 52)
-                        .background(t.bgElev)
-                        .cornerRadius(10)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(t.line, lineWidth: 0.5))
+                        .fsFieldBox()
                         .foregroundColor(t.text)
                 }
                 .padding(.horizontal, 24)

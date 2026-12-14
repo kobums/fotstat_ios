@@ -45,28 +45,12 @@ struct PlayerFormView: View {
 
             VStack(spacing: 0) {
                 // 헤더
-                HStack {
-                    Button { dismiss() } label: {
-                        Text("취소").foregroundColor(t.textSec)
-                    }
-                    Spacer()
-                    Text(title)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(t.text)
-                    Spacer()
-                    Button {
+                FSSheetHeader(title: title) {
+                    FSSaveButton(isSaving: false, isEnabled: !name.isEmpty) {
                         onSave(name, Int(numberText), pos, birthdateString)
                         dismiss()
-                    } label: {
-                        Text("저장")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundColor(name.isEmpty ? t.textSec : t.accent)
                     }
-                    .disabled(name.isEmpty)
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-                .padding(.bottom, 32)
 
                 VStack(spacing: 12) {
                     // 이름
@@ -74,10 +58,7 @@ struct PlayerFormView: View {
                         .font(.system(size: 16))
                         .foregroundColor(t.text)
                         .padding(.horizontal, 16)
-                        .frame(height: 52)
-                        .background(t.bgElev)
-                        .cornerRadius(10)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(t.line, lineWidth: 0.5))
+                        .fsFieldBox()
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
 
@@ -86,10 +67,7 @@ struct PlayerFormView: View {
                         .font(.system(size: 16))
                         .foregroundColor(t.text)
                         .padding(.horizontal, 16)
-                        .frame(height: 52)
-                        .background(t.bgElev)
-                        .cornerRadius(10)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(t.line, lineWidth: 0.5))
+                        .fsFieldBox()
                         .keyboardType(.numberPad)
 
                     // 포지션
@@ -132,10 +110,7 @@ struct PlayerFormView: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .frame(height: 52)
-                    .background(t.bgElev)
-                    .cornerRadius(10)
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(t.line, lineWidth: 0.5))
+                    .fsFieldBox()
                 }
                 .padding(.horizontal, 24)
 
