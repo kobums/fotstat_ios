@@ -207,9 +207,8 @@ final class MatchViewModel: LoadableViewModel {
     func createMatch(awayName: String, matchDate: Date) async {
         let dateStr = DateFormats.dateTime.string(from: matchDate)
         await mutate {
-            _ = try await APIClient.shared.request(
-                .createMatch(teamId: self.team.id, awayname: awayName, matchdate: dateStr),
-                responseType: CodeResponse.self
+            try await APIClient.shared.send(
+                .createMatch(teamId: self.team.id, awayname: awayName, matchdate: dateStr)
             )
             await self.loadInitial()
         }
@@ -218,10 +217,7 @@ final class MatchViewModel: LoadableViewModel {
     // 목록에서 직접 삭제 (길게 누르기). 성공 시 다른 화면 갱신용 알림도 전파
     func deleteMatch(id: Int) async {
         await withDeleting(id) {
-            _ = try await APIClient.shared.request(
-                .deleteMatch(id: id),
-                responseType: CodeResponse.self
-            )
+            try await APIClient.shared.send(.deleteMatch(id: id))
             self.removeMatch(id: id)
             NotificationCenter.default.post(
                 name: .matchDeleted,

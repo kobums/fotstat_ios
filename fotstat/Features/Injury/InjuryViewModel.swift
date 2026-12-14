@@ -91,7 +91,7 @@ final class InjuryViewModel: ObservableObject {
                 endpoint = .createInjury(playerId: draft.playerId, type: draft.type,
                                          startdate: draft.startdate, returndate: draft.returndate, memo: draft.memo)
             }
-            _ = try await APIClient.shared.request(endpoint, responseType: CodeResponse.self)
+            try await APIClient.shared.send(endpoint)
             await fetch()
             NotificationCenter.default.post(name: .injuryChanged, object: nil)
             return true
@@ -112,7 +112,7 @@ final class InjuryViewModel: ObservableObject {
     /// 성공 여부 반환 — 실패 시 폼을 닫지 않고 에러를 노출해야 한다.
     func delete(id: Int) async -> Bool {
         do {
-            _ = try await APIClient.shared.request(.deleteInjury(id: id), responseType: CodeResponse.self)
+            try await APIClient.shared.send(.deleteInjury(id: id))
             await fetch()
             NotificationCenter.default.post(name: .injuryChanged, object: nil)
             return true

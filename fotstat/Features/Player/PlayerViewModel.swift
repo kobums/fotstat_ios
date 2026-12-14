@@ -23,9 +23,8 @@ final class PlayerViewModel: LoadableViewModel {
 
     func createPlayer(name: String, number: Int?, pos: String? = nil, birthdate: String? = nil) async {
         await mutate {
-            _ = try await APIClient.shared.request(
-                .createPlayer(teamId: self.team.id, name: name, number: number ?? 0, position: pos, birthdate: birthdate),
-                responseType: CodeResponse.self
+            try await APIClient.shared.send(
+                .createPlayer(teamId: self.team.id, name: name, number: number ?? 0, position: pos, birthdate: birthdate)
             )
             await self.fetchPlayers()
         }
@@ -33,9 +32,8 @@ final class PlayerViewModel: LoadableViewModel {
 
     func updatePlayer(id: Int, name: String, number: Int?, pos: String? = nil, birthdate: String? = nil) async {
         await mutate {
-            _ = try await APIClient.shared.request(
-                .updatePlayer(id: id, teamId: self.team.id, name: name, number: number ?? 0, position: pos, birthdate: birthdate),
-                responseType: CodeResponse.self
+            try await APIClient.shared.send(
+                .updatePlayer(id: id, teamId: self.team.id, name: name, number: number ?? 0, position: pos, birthdate: birthdate)
             )
             await self.fetchPlayers()
             NotificationCenter.default.post(name: .playerChanged, object: nil, userInfo: ["playerId": id])
@@ -48,10 +46,7 @@ final class PlayerViewModel: LoadableViewModel {
     func deletePlayer(id: Int) async -> Bool {
         var ok = false
         await withDeleting(id) {
-            _ = try await APIClient.shared.request(
-                .deletePlayer(id: id),
-                responseType: CodeResponse.self
-            )
+            try await APIClient.shared.send(.deletePlayer(id: id))
             self.players.removeAll { $0.id == id }
             NotificationCenter.default.post(
                 name: .playerDeleted,

@@ -17,6 +17,26 @@ struct Endpoint {
     var requiresAuth: Bool = true
 }
 
+extension Endpoint {
+    /// 경로 + 쿼리 문자열. 값이 nil 이거나 빈 문자열인 항목은 뺀다. URLComponents 로
+    /// 날짜·orderby 의 공백 같은 특수문자를 안전하게 인코딩하고, 항목 순서는 그대로 둔다.
+    static func path(_ path: String, query: KeyValuePairs<String, String?>) -> String {
+        var comps = URLComponents()
+        comps.path = path
+        let items = query.compactMap { name, value -> URLQueryItem? in
+            guard let value, !value.isEmpty else { return nil }
+            return URLQueryItem(name: name, value: value)
+        }
+        if !items.isEmpty { comps.queryItems = items }
+        return comps.string ?? path
+    }
+
+    /// GET 목록: `path?key=id` (팀·경기·쿼터 단위 조회).
+    static func list(_ path: String, _ key: String, _ id: Int) -> Endpoint {
+        Endpoint(path: Endpoint.path(path, query: [key: "\(id)"]), method: .GET)
+    }
+}
+
 // MARK: - Auth
 
 extension Endpoint {
@@ -68,7 +88,7 @@ extension Endpoint {
 
 extension Endpoint {
     static func teams(userId: Int) -> Endpoint {
-        Endpoint(path: "/team?user=\(userId)", method: .GET)
+        list("/team", "user", userId)
     }
 
     static func createTeam(userId: Int, name: String) -> Endpoint {
@@ -90,7 +110,7 @@ extension Endpoint {
 
 extension Endpoint {
     static func players(teamId: Int) -> Endpoint {
-        Endpoint(path: "/player?team=\(teamId)", method: .GET)
+        list("/player", "team", teamId)
     }
 
     static func createPlayer(teamId: Int, name: String, number: Int, position: String? = nil, birthdate: String? = nil) -> Endpoint {
@@ -117,40 +137,27 @@ extension Endpoint {
 
 extension Endpoint {
     static func matches(teamId: Int) -> Endpoint {
-        Endpoint(path: "/match?team=\(teamId)", method: .GET)
+        list("/match", "team", teamId)
     }
 
     // 예정 경기: matchdate >= now, 가까운 순. 페이지네이션 없이 전체.
     static func matchesUpcoming(teamId: Int, after: String) -> Endpoint {
-        Endpoint(path: matchListPath(teamId: teamId,
-                                     dateKey: "startmatchdate", date: after,
-                                     orderby: "matchdate asc"), method: .GET)
+        Endpoint(path: path("/match", query: [
+            "team": "\(teamId)",
+            "startmatchdate": after,
+            "orderby": "matchdate asc",
+        ]), method: .GET)
     }
 
     // 지난 경기: matchdate <= now, 최신순, 페이지네이션. page=1 응답에 total 포함.
     static func matchesPast(teamId: Int, before: String, page: Int, pagesize: Int) -> Endpoint {
-        Endpoint(path: matchListPath(teamId: teamId,
-                                     dateKey: "endmatchdate", date: before,
-                                     orderby: "matchdate desc",
-                                     page: page, pagesize: pagesize), method: .GET)
-    }
-
-    // URLComponents로 쿼리를 구성해 날짜·orderby의 공백/특수문자를 안전하게 인코딩
-    private static func matchListPath(teamId: Int, dateKey: String, date: String,
-                                      orderby: String, page: Int? = nil, pagesize: Int? = nil) -> String {
-        var comps = URLComponents()
-        comps.path = "/match"
-        var items = [
-            URLQueryItem(name: "team", value: "\(teamId)"),
-            URLQueryItem(name: dateKey, value: date),
-        ]
-        if let page, let pagesize {
-            items.append(URLQueryItem(name: "page", value: "\(page)"))
-            items.append(URLQueryItem(name: "pagesize", value: "\(pagesize)"))
-        }
-        items.append(URLQueryItem(name: "orderby", value: orderby))
-        comps.queryItems = items
-        return comps.string ?? "/match?team=\(teamId)"
+        Endpoint(path: path("/match", query: [
+            "team": "\(teamId)",
+            "endmatchdate": before,
+            "page": "\(page)",
+            "pagesize": "\(pagesize)",
+            "orderby": "matchdate desc",
+        ]), method: .GET)
     }
 
     static func createMatch(teamId: Int, awayname: String, matchdate: String) -> Endpoint {
@@ -174,7 +181,7 @@ extension Endpoint {
 
 extension Endpoint {
     static func quarters(matchId: Int) -> Endpoint {
-        Endpoint(path: "/quarter?match=\(matchId)", method: .GET)
+        list("/quarter", "match", matchId)
     }
 
     static func createQuarter(matchId: Int, number: Int, duration: Int) -> Endpoint {
@@ -194,7 +201,7 @@ extension Endpoint {
 
 extension Endpoint {
     static func records(quarterId: Int) -> Endpoint {
-        Endpoint(path: "/record?quarter=\(quarterId)", method: .GET)
+        list("/record", "quarter", quarterId)
     }
 
     static func createRecord(quarterId: Int, playerId: Int, min: Int, goal: Int, assist: Int, yellowcard: Int, redcard: Int) -> Endpoint {
@@ -204,7 +211,8 @@ extension Endpoint {
         ])
     }
 
-    static func updateRecord(id: Int, quarterId: Int, playerId: Int, min: Int, goal: Int, assist: Int, yellowcard: Int, redcard: Int) -> Endpoint {
+    /// 수치만 갱신 — 쿼터·선수는 바꾸지 않는다.
+    static func updateRecord(id: Int, min: Int, goal: Int, assist: Int, yellowcard: Int, redcard: Int) -> Endpoint {
         Endpoint(path: "/record/stats", method: .PUT, body: [
             "id": id, "min": min, "goal": goal, "assist": assist,
             "yellowcard": yellowcard, "redcard": redcard
@@ -221,7 +229,7 @@ extension Endpoint {
 extension Endpoint {
     /// 팀 전체 부상 이력. 복귀일(returndate)이 빈 값이면 현재 부상 중.
     static func injuries(teamId: Int) -> Endpoint {
-        Endpoint(path: "/injury?team=\(teamId)", method: .GET)
+        list("/injury", "team", teamId)
     }
 
     static func createInjury(playerId: Int, type: String, startdate: String, returndate: String, memo: String) -> Endpoint {
@@ -249,7 +257,7 @@ extension Endpoint {
 extension Endpoint {
     /// 팀 전체 인바디 측정 이력 — 선수별 그룹핑·최신값은 클라이언트에서 계산한다.
     static func inbodies(teamId: Int) -> Endpoint {
-        Endpoint(path: "/inbody?team=\(teamId)", method: .GET)
+        list("/inbody", "team", teamId)
     }
 
     private static func inbodyBody(playerId: Int, testdate: String, height: Double, weight: Double, muscle: Double, fat: Double, rightleg: Double, leftleg: Double, score: Int) -> [String: Any] {
@@ -288,7 +296,7 @@ extension Endpoint {
 extension Endpoint {
     /// 팀 전체 훈련 세션 목록.
     static func trainings(teamId: Int) -> Endpoint {
-        Endpoint(path: "/training?team=\(teamId)", method: .GET)
+        list("/training", "team", teamId)
     }
 
     static func createTraining(teamId: Int, trainingdate: String) -> Endpoint {
@@ -313,7 +321,7 @@ extension Endpoint {
 extension Endpoint {
     /// 팀 전체 참석 목록 — 세션별 그룹핑·선수별 집계는 클라이언트에서 한다.
     static func attendances(teamId: Int) -> Endpoint {
-        Endpoint(path: "/attendance?team=\(teamId)", method: .GET)
+        list("/attendance", "team", teamId)
     }
 
     /// (training, player)는 UNIQUE — 서버가 upsert 하므로 재전송 시 min만 갱신된다.
@@ -335,13 +343,7 @@ extension Endpoint {
     /// start/end 는 "yyyy-MM-dd"(inclusive), 비우면 전체 기간. 서버가 집계하므로
     /// 경기→쿼터→기록 fan-out(loadStatsRaw)이 필요 없다.
     static func playerStats(playerId: Int, start: String? = nil, end: String? = nil) -> Endpoint {
-        var items: [URLQueryItem] = []
-        if let start, !start.isEmpty { items.append(URLQueryItem(name: "start", value: start)) }
-        if let end, !end.isEmpty { items.append(URLQueryItem(name: "end", value: end)) }
-        var comps = URLComponents()
-        comps.path = "/player/\(playerId)/stats"
-        if !items.isEmpty { comps.queryItems = items }
-        return Endpoint(path: comps.string ?? comps.path, method: .GET)
+        Endpoint(path: path("/player/\(playerId)/stats", query: ["start": start, "end": end]), method: .GET)
     }
 }
 
@@ -351,9 +353,8 @@ extension Endpoint {
     /// 경기기록표 xlsx. 집계·서식은 백엔드가 담당(웹과 동일 파일).
     /// start/end 는 "yyyy-MM-dd"(inclusive), 비우면 전체 기간.
     static func matchRecordReport(teamId: Int, start: String?, end: String?) -> Endpoint {
-        var path = "/report/matchrecord?team=\(teamId)"
-        if let start, !start.isEmpty { path += "&start=\(start)" }
-        if let end, !end.isEmpty { path += "&end=\(end)" }
-        return Endpoint(path: path, method: .GET)
+        Endpoint(path: path("/report/matchrecord", query: [
+            "team": "\(teamId)", "start": start, "end": end,
+        ]), method: .GET)
     }
 }
