@@ -40,10 +40,7 @@ struct AttendanceFormView: View {
 
     private var dateString: String {
         guard let d = training.parsedDate else { return training.trainingdate }
-        let f = DateFormatter()
-        f.dateFormat = "M월 d일 (E) · HH:mm"
-        f.locale = Locale(identifier: "ko_KR")
-        return f.string(from: d)
+        return DateFormats.koDayTime.string(from: d)
     }
 
     private var checkedCount: Int {
@@ -56,20 +53,9 @@ struct AttendanceFormView: View {
             t.bg.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                HStack {
-                    Button { dismiss() } label: {
-                        Text("취소").foregroundColor(t.textSec)
-                    }
-                    Spacer()
-                    Text("참석 체크")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(t.text)
-                    Spacer()
+                FSSheetHeader(title: "참석 체크", bottomPadding: 14) {
                     FSSaveButton(isSaving: isSaving) { save() }
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-                .padding(.bottom, 14)
 
                 HStack {
                     Text(dateString)

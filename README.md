@@ -52,8 +52,7 @@ iOS 26 Liquid Glass 디자인 언어를 적용한 네이티브 SwiftUI 앱입니
 ```
 fotstat_ios/
 ├── App/
-│   ├── fotstatApp.swift         # 앱 진입점, RootView, 테마 설정
-│   └── MainTabView.swift
+│   └── fotstatApp.swift         # 앱 진입점, RootView, 테마 설정
 ├── Core/
 │   ├── Auth/
 │   │   └── AuthManager.swift    # JWT 토큰 저장 및 로그인 상태 관리
@@ -66,7 +65,6 @@ fotstat_ios/
 │           └── AppModels.swift  # 공통 데이터 모델 (User, Team, Player 등)
 ├── DesignSystem/
 │   ├── Theme.swift              # FSTheme (색상, 타이포그래피 토큰)
-│   ├── ColorAssets.swift
 │   └── Components/
 │       ├── FSGlassButton.swift  # iOS 26 Liquid Glass 버튼
 │       ├── FSCrest.swift        # 팀 크레스트 (이니셜 기반)

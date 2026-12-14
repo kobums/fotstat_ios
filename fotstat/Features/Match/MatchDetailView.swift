@@ -19,8 +19,7 @@ struct MatchDetailView: View {
 
     private var dateString: String {
         guard let d = match.parsedDate else { return match.matchdate }
-        let f = DateFormatter(); f.dateFormat = "yyyy.MM.dd · HH:mm"
-        return f.string(from: d)
+        return DateFormats.dotDateTime.string(from: d)
     }
 
     private var isFuture: Bool {

@@ -1,11 +1,6 @@
 import Foundation
 import Combine
 
-extension Notification.Name {
-    /// 훈련·참석 변경 시 홈 달력 등 다른 탭 화면이 재조회하도록 알림
-    static let trainingChanged = Notification.Name("fotstat.trainingChanged")
-}
-
 @MainActor
 final class TrainingViewModel: ObservableObject {
     @Published var trainings: [Training] = []

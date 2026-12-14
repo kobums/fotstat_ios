@@ -41,7 +41,6 @@ final class APIClient {
     static let shared = APIClient()
     private init() {}
 
-    private let baseURL = Config.baseURL
     private let refresher = TokenRefreshCoordinator()
 
     func request<T: Decodable>(
@@ -51,53 +50,23 @@ final class APIClient {
         try await request(endpoint, responseType: responseType, allowRetry: true)
     }
 
+    /// 응답 본문(CodeResponse)을 쓰지 않는 변경 요청(생성·수정·삭제). 응답은 그대로 디코딩해
+    /// 형식이 어긋나면 request() 와 똑같이 던지고, 성공 여부는 throw 로만 판단한다.
+    func send(_ endpoint: Endpoint) async throws {
+        _ = try await request(endpoint, responseType: CodeResponse.self)
+    }
+
     private func request<T: Decodable>(
         _ endpoint: Endpoint,
         responseType: T.Type,
         allowRetry: Bool
     ) async throws -> T {
-        guard let url = URL(string: baseURL + endpoint.path) else {
-            throw APIError.invalidURL
-        }
-
-        var req = URLRequest(url: url)
-        req.httpMethod = endpoint.method.rawValue
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-
-        let sentToken = endpoint.requiresAuth ? AuthManager.shared.token : nil
-        if let sentToken {
-            req.setValue("Bearer \(sentToken)", forHTTPHeaderField: "Authorization")
-        }
-
-        if let arrayBody = endpoint.arrayBody {
-            req.httpBody = try JSONSerialization.data(withJSONObject: arrayBody)
-        } else if let body = endpoint.body {
-            req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        }
-
-        let (data, response) = try await URLSession.shared.data(for: req)
-
-        guard let http = response as? HTTPURLResponse else {
-            throw APIError.unknown(URLError(.badServerResponse))
-        }
-
-        switch http.statusCode {
-        case 200...299:
-            break
-        case 401:
-            // The access token expired. Try to silently renew it once with the
-            // refresh token, then replay the original request.
-            if endpoint.requiresAuth, allowRetry, await renewSession(staleToken: sentToken) {
-                return try await request(endpoint, responseType: responseType, allowRetry: false)
-            }
-            await MainActor.run { AuthManager.shared.logout() }
-            throw APIError.unauthorized
-        default:
-            throw APIError.serverError(http.statusCode)
+        guard let response = try await perform(endpoint, json: true, allowRetry: allowRetry) else {
+            return try await request(endpoint, responseType: responseType, allowRetry: false)
         }
 
         do {
-            return try JSONDecoder.fotstat.decode(T.self, from: data)
+            return try JSONDecoder.fotstat.decode(T.self, from: response.data)
         } catch {
             throw APIError.decodingError
         }
@@ -114,17 +83,23 @@ final class APIClient {
         _ endpoint: Endpoint,
         allowRetry: Bool
     ) async throws -> (data: Data, filename: String) {
-        guard let url = URL(string: baseURL + endpoint.path) else {
-            throw APIError.invalidURL
+        guard let response = try await perform(endpoint, json: false, allowRetry: allowRetry) else {
+            return try await download(endpoint, allowRetry: false)
         }
+        let filename = Self.filename(from: response.http) ?? "report.xlsx"
+        return (response.data, filename)
+    }
 
-        var req = URLRequest(url: url)
-        req.httpMethod = endpoint.method.rawValue
-
+    /// request()·download() 공통 전송. 요청을 만들어 보내고 2xx 면 응답을 돌려준다.
+    /// 401 이면 refresh 토큰으로 한 번 조용히 재발급해 nil 을 돌려 호출자가 원래 요청을
+    /// 다시 보내게 하고, 재발급이 안 되면 로그아웃한 뒤 .unauthorized 를 던진다.
+    private func perform(
+        _ endpoint: Endpoint,
+        json: Bool,
+        allowRetry: Bool
+    ) async throws -> (data: Data, http: HTTPURLResponse)? {
         let sentToken = endpoint.requiresAuth ? AuthManager.shared.token : nil
-        if let sentToken {
-            req.setValue("Bearer \(sentToken)", forHTTPHeaderField: "Authorization")
-        }
+        let req = try Self.makeRequest(endpoint, token: sentToken, json: json)
 
         let (data, response) = try await URLSession.shared.data(for: req)
 
@@ -134,17 +109,43 @@ final class APIClient {
 
         switch http.statusCode {
         case 200...299:
-            let filename = Self.filename(from: http) ?? "report.xlsx"
-            return (data, filename)
+            return (data, http)
         case 401:
+            // The access token expired. Try to silently renew it once with the
+            // refresh token, then let the caller replay the original request.
             if endpoint.requiresAuth, allowRetry, await renewSession(staleToken: sentToken) {
-                return try await download(endpoint, allowRetry: false)
+                return nil
             }
             await MainActor.run { AuthManager.shared.logout() }
             throw APIError.unauthorized
         default:
             throw APIError.serverError(http.statusCode)
         }
+    }
+
+    /// Endpoint → URLRequest. `token` 이 있으면 Bearer 로 붙이고, `json` 이면
+    /// Content-Type 과 JSON 본문(arrayBody 우선, 없으면 body)을 넣는다.
+    private static func makeRequest(_ endpoint: Endpoint, token: String?, json: Bool) throws -> URLRequest {
+        guard let url = URL(string: Config.baseURL + endpoint.path) else {
+            throw APIError.invalidURL
+        }
+
+        var req = URLRequest(url: url)
+        req.httpMethod = endpoint.method.rawValue
+        if json {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        if let token {
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        if json {
+            if let arrayBody = endpoint.arrayBody {
+                req.httpBody = try JSONSerialization.data(withJSONObject: arrayBody)
+            } else if let body = endpoint.body {
+                req.httpBody = try JSONSerialization.data(withJSONObject: body)
+            }
+        }
+        return req
     }
 
     /// Content-Disposition 헤더에서 다운로드 파일명을 뽑는다.
@@ -192,13 +193,9 @@ final class APIClient {
             return false
         }
 
-        let endpoint = Endpoint.refresh(token: refreshToken)
-        guard let url = URL(string: Config.baseURL + endpoint.path) else { return false }
-        var req = URLRequest(url: url)
-        req.httpMethod = endpoint.method.rawValue
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if let body = endpoint.body {
-            req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        // 공개 엔드포인트라 토큰 없이 보낸다. 본문은 문자열 하나라 직렬화가 실패하지 않는다.
+        guard let req = try? makeRequest(.refresh(token: refreshToken), token: nil, json: true) else {
+            return false
         }
 
         do {

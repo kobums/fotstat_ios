@@ -1,11 +1,6 @@
 import Foundation
 import Combine
 
-extension Notification.Name {
-    /// 경기 상세 화면에서 경기가 삭제되면 목록 화면이 로컬 반영하도록 알림
-    static let matchDeleted = Notification.Name("fotstat.matchDeleted")
-}
-
 struct QuarterSummary: Identifiable {
     let quarter: Quarter
     let homeGoals: Int
@@ -68,9 +63,8 @@ final class QuarterViewModel: LoadableViewModel {
     func addNextQuarter(duration: Int) async {
         let nextNumber = (quarters.map(\.number).max() ?? 0) + 1
         await mutate {
-            _ = try await APIClient.shared.request(
-                .createQuarter(matchId: self.match.id, number: nextNumber, duration: duration),
-                responseType: CodeResponse.self
+            try await APIClient.shared.send(
+                .createQuarter(matchId: self.match.id, number: nextNumber, duration: duration)
             )
             await self.fetchQuarters()
         }
@@ -82,10 +76,7 @@ final class QuarterViewModel: LoadableViewModel {
             summaries[idx].awayGoals = awaygoals
         }
         do {
-            _ = try await APIClient.shared.request(
-                .updateQuarterAwayGoals(id: quarterId, awaygoals: awaygoals),
-                responseType: CodeResponse.self
-            )
+            try await APIClient.shared.send(.updateQuarterAwayGoals(id: quarterId, awaygoals: awaygoals))
         } catch {
             // 실패 시 서버 값으로 복원
             await fetchQuarters()
@@ -99,10 +90,7 @@ final class QuarterViewModel: LoadableViewModel {
         isDeleting = true
         defer { isDeleting = false }
         do {
-            _ = try await APIClient.shared.request(
-                .deleteMatch(id: match.id),
-                responseType: CodeResponse.self
-            )
+            try await APIClient.shared.send(.deleteMatch(id: match.id))
             NotificationCenter.default.post(
                 name: .matchDeleted,
                 object: nil,
@@ -117,10 +105,7 @@ final class QuarterViewModel: LoadableViewModel {
 
     func deleteQuarter(id: Int) async {
         await withDeleting(id) {
-            _ = try await APIClient.shared.request(
-                .deleteQuarter(id: id),
-                responseType: CodeResponse.self
-            )
+            try await APIClient.shared.send(.deleteQuarter(id: id))
             self.summaries.removeAll { $0.id == id }
         }
     }

@@ -132,10 +132,7 @@ struct TeamHomeView: View {
                 let dayTrainings = selectedDateTrainings
                 let sectionTitle: String = {
                     guard let d = selectedDate else { return "다음 경기" }
-                    let f = DateFormatter()
-                    f.dateFormat = "M월 d일 일정"
-                    f.locale = Locale(identifier: "ko_KR")
-                    return f.string(from: d)
+                    return DateFormats.koDaySchedule.string(from: d)
                 }()
                 FSSectionHeader(title: sectionTitle)
                 if let match = displayedMatch {
@@ -270,9 +267,7 @@ private struct HomeTrainingRow: View {
 
     private var timeString: String {
         guard let d = training.parsedDate else { return "" }
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm"
-        return f.string(from: d)
+        return DateFormats.hourMinute.string(from: d)
     }
 
     var body: some View {
@@ -401,10 +396,7 @@ struct UpcomingMatchCard: View {
 
     private var dateString: String {
         guard let d = match.parsedDate else { return match.matchdate }
-        let f = DateFormatter()
-        f.dateFormat = "M월 d일 (E) · HH:mm"
-        f.locale = Locale(identifier: "ko_KR")
-        return f.string(from: d)
+        return DateFormats.koDayTime.string(from: d)
     }
 
     private var daysUntil: String {
@@ -567,10 +559,7 @@ private struct FSCalendarView: View {
     }
 
     private var monthTitle: String {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy년 M월"
-        f.locale = Locale(identifier: "ko_KR")
-        return f.string(from: displayMonth)
+        DateFormats.koYearMonth.string(from: displayMonth)
     }
 
     var body: some View {

@@ -193,9 +193,8 @@ final class RecordViewModel: ObservableObject {
                     guard await refreshRecords(), records.contains(where: { $0.player == playerId }) else { return }
                 } else {
                     do {
-                        _ = try await APIClient.shared.request(
-                            .createRecord(quarterId: quarter.id, playerId: playerId, min: d.min, goal: d.goal, assist: d.assist, yellowcard: d.yellowcard, redcard: d.redcard),
-                            responseType: CodeResponse.self
+                        try await APIClient.shared.send(
+                            .createRecord(quarterId: quarter.id, playerId: playerId, min: d.min, goal: d.goal, assist: d.assist, yellowcard: d.yellowcard, redcard: d.redcard)
                         )
                     } catch {
                         if !Self.isCancellation(error) { errorMessage = error.localizedDescription }
@@ -213,9 +212,8 @@ final class RecordViewModel: ObservableObject {
             // 기존 record update
             guard let existing = records.first(where: { $0.player == playerId }) else { return }
             do {
-                _ = try await APIClient.shared.request(
-                    .updateRecord(id: existing.id, quarterId: quarter.id, playerId: playerId, min: d.min, goal: d.goal, assist: d.assist, yellowcard: d.yellowcard, redcard: d.redcard),
-                    responseType: CodeResponse.self
+                try await APIClient.shared.send(
+                    .updateRecord(id: existing.id, min: d.min, goal: d.goal, assist: d.assist, yellowcard: d.yellowcard, redcard: d.redcard)
                 )
             } catch {
                 if !Self.isCancellation(error) { errorMessage = error.localizedDescription }

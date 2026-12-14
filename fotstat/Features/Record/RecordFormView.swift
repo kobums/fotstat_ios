@@ -43,30 +43,14 @@ struct RecordFormView: View {
             t.bg.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                HStack {
-                    Button { dismiss() } label: {
-                        Text("취소").foregroundColor(t.textSec)
-                    }
-                    Spacer()
-                    Text(initialPlayerId == nil ? "기록 추가" : "기록 수정")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(t.text)
-                    Spacer()
-                    Button {
+                FSSheetHeader(title: initialPlayerId == nil ? "기록 추가" : "기록 수정", bottomPadding: 24) {
+                    FSSaveButton(isSaving: false, isEnabled: selectedPlayerId != nil) {
                         if let pid = selectedPlayerId {
                             onSave(pid, min, goal, assist, yellowcard, redcard)
                             dismiss()
                         }
-                    } label: {
-                        Text("저장")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundColor(selectedPlayerId == nil ? t.textSec : t.accent)
                     }
-                    .disabled(selectedPlayerId == nil)
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-                .padding(.bottom, 24)
 
                 List {
                     if initialPlayerId == nil {

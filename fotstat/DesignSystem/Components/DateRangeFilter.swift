@@ -12,12 +12,6 @@ struct DateRangeFilter: View {
     @State private var showingStart = false
     @State private var showingEnd = false
 
-    private let fmt: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yy.MM.dd"
-        return f
-    }()
-
     static var monthStart: Date? { Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) }
     static var yearStart: Date? { Calendar.current.date(from: Calendar.current.dateComponents([.year], from: Date())) }
     private var defaultEnd: Date { Date() }
@@ -43,7 +37,7 @@ struct DateRangeFilter: View {
     var body: some View {
         HStack(spacing: 8) {
             DateChip(
-                label: startDate.map { fmt.string(from: $0) } ?? "시작일",
+                label: startDate.map { DateFormats.shortDay.string(from: $0) } ?? "시작일",
                 isSet: startDate != nil,
                 onTap: { showingStart = true }
             )
@@ -53,7 +47,7 @@ struct DateRangeFilter: View {
                 .foregroundColor(t.textTer)
 
             DateChip(
-                label: endDate.map { fmt.string(from: $0) } ?? "종료일",
+                label: endDate.map { DateFormats.shortDay.string(from: $0) } ?? "종료일",
                 isSet: endDate != nil,
                 onTap: { showingEnd = true }
             )

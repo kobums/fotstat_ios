@@ -25,28 +25,14 @@ struct TrainingFormView: View {
             t.bg.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                HStack {
-                    Button { dismiss() } label: {
-                        Text("취소").foregroundColor(t.textSec)
-                    }
-                    Spacer()
-                    Text(editingId == nil ? "훈련 등록" : "훈련 수정")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(t.text)
-                    Spacer()
+                FSSheetHeader(title: editingId == nil ? "훈련 등록" : "훈련 수정") {
                     FSSaveButton(isSaving: isSaving) { save() }
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-                .padding(.bottom, 32)
 
                 VStack(spacing: 12) {
                     DatePicker("훈련 일시", selection: $date, displayedComponents: [.date, .hourAndMinute])
                         .padding(.horizontal, 16)
-                        .frame(height: 52)
-                        .background(t.bgElev)
-                        .cornerRadius(10)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(t.line, lineWidth: 0.5))
+                        .fsFieldBox()
                         .foregroundColor(t.text)
 
                     if editingId != nil {
@@ -57,10 +43,7 @@ struct TrainingFormView: View {
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundColor(t.neg)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 52)
-                                .background(t.bgElev)
-                                .cornerRadius(10)
-                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(t.line, lineWidth: 0.5))
+                                .fsFieldBox()
                         }
                         .disabled(isSaving)
                     }

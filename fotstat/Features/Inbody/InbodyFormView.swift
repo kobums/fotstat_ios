@@ -27,20 +27,9 @@ struct InbodyFormView: View {
             t.bg.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                HStack {
-                    Button { dismiss() } label: {
-                        Text("취소").foregroundColor(t.textSec)
-                    }
-                    Spacer()
-                    Text(editingId == nil ? "측정 추가" : "측정 수정")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(t.text)
-                    Spacer()
+                FSSheetHeader(title: editingId == nil ? "측정 추가" : "측정 수정", bottomPadding: 20) {
                     FSSaveButton(isSaving: isSaving) { save() }
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-                .padding(.bottom, 20)
 
                 ScrollView {
                     VStack(spacing: 12) {
@@ -51,10 +40,7 @@ struct InbodyFormView: View {
 
                         DatePicker("검사일", selection: $testdate, in: ...Date(), displayedComponents: .date)
                             .padding(.horizontal, 16)
-                            .frame(height: 52)
-                            .background(t.bgElev)
-                            .cornerRadius(10)
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(t.line, lineWidth: 0.5))
+                            .fsFieldBox()
                             .foregroundColor(t.text)
 
                         InbodyFieldGrid(draft: $values)
@@ -67,10 +53,7 @@ struct InbodyFormView: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundColor(t.neg)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 52)
-                                    .background(t.bgElev)
-                                    .cornerRadius(10)
-                                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(t.line, lineWidth: 0.5))
+                                    .fsFieldBox()
                             }
                             .disabled(isSaving)
                             .padding(.top, 8)

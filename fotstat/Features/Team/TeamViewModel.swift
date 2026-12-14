@@ -19,10 +19,7 @@ final class TeamViewModel: LoadableViewModel {
     func createTeam(name: String) async {
         guard let userId = AuthManager.shared.currentUser?.id else { return }
         await mutate {
-            _ = try await APIClient.shared.request(
-                .createTeam(userId: userId, name: name),
-                responseType: CodeResponse.self
-            )
+            try await APIClient.shared.send(.createTeam(userId: userId, name: name))
             await self.fetchTeams()
         }
     }
@@ -30,9 +27,8 @@ final class TeamViewModel: LoadableViewModel {
     func updateTeam(id: Int, name: String, duration: Int? = nil) async {
         guard let userId = AuthManager.shared.currentUser?.id else { return }
         await mutate {
-            _ = try await APIClient.shared.request(
-                .updateTeam(id: id, userId: userId, name: name, duration: duration),
-                responseType: CodeResponse.self
+            try await APIClient.shared.send(
+                .updateTeam(id: id, userId: userId, name: name, duration: duration)
             )
             await self.fetchTeams()
         }
@@ -40,10 +36,7 @@ final class TeamViewModel: LoadableViewModel {
 
     func deleteTeam(id: Int) async {
         await withDeleting(id) {
-            _ = try await APIClient.shared.request(
-                .deleteTeam(id: id),
-                responseType: CodeResponse.self
-            )
+            try await APIClient.shared.send(.deleteTeam(id: id))
             self.teams.removeAll { $0.id == id }
         }
     }

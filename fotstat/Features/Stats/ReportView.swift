@@ -354,17 +354,9 @@ private struct MatchReportCard: View {
     let report: MatchReportItem
     @Environment(\.fsTheme) var t
 
-    // 카드가 리스트로 렌더링되므로 포매터는 static 캐시 (기존 컨벤션)
-    private static let dateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "M월 d일 (E) a h:mm"
-        f.locale = Locale(identifier: "ko_KR")
-        return f
-    }()
-
     private var dateString: String {
         guard let d = report.match.parsedDate else { return report.match.matchdate }
-        return Self.dateFormatter.string(from: d)
+        return DateFormats.koDayAmPmTime.string(from: d)
     }
 
     var body: some View {
