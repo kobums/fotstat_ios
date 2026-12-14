@@ -40,10 +40,7 @@ struct AttendanceFormView: View {
 
     private var dateString: String {
         guard let d = training.parsedDate else { return training.trainingdate }
-        let f = DateFormatter()
-        f.dateFormat = "M월 d일 (E) · HH:mm"
-        f.locale = Locale(identifier: "ko_KR")
-        return f.string(from: d)
+        return DateFormats.koDayTime.string(from: d)
     }
 
     private var checkedCount: Int {
