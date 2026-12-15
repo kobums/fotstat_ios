@@ -24,7 +24,15 @@ final class AuthViewModel: ObservableObject {
 
     /// authorizationCode 는 5분 안에 한 번만 쓸 수 있다(Apple). 이보다 오래 고민했으면 다시 받는다.
     /// 그대로 보내면 로그인은 되어도 Apple refresh token 을 못 받아, 계정 삭제 때 Apple 연결 해제가 빠진다.
-    private static let appleCredentialMaxAge: TimeInterval = 4 * 60
+    /// Debug 에서는 실행 인자 `-appleCredentialMaxAge 0` 으로 줄여 다시 받는 경로를 바로 시험할 수 있다.
+    private static var appleCredentialMaxAge: TimeInterval {
+        #if DEBUG
+        if let override = UserDefaults.standard.object(forKey: "appleCredentialMaxAge") as? Double {
+            return override
+        }
+        #endif
+        return 4 * 60
+    }
 
     /// 앞뒤 공백을 지운 이메일. 바뀌었을 때만 대입한다(칸에 보낸 값을 보여 준다).
     private func trimEmail() {
@@ -43,6 +51,7 @@ final class AuthViewModel: ObservableObject {
         return true
     }
 
+    /// isLoading 가드를 두지 않는다: register() 가 isLoading 인 채로 이어서 부른다.
     func login() async {
         guard !email.isEmpty, !password.isEmpty else {
             errorMessage = "이메일과 비밀번호를 입력해주세요."
@@ -65,6 +74,8 @@ final class AuthViewModel: ObservableObject {
 
     func loginWithApple(identityToken: String, authorizationCode: String, name: String, createNewAccount: Bool = false) async {
         guard !isLoading else { return }
+        // 자격 증명을 받은 시각(요청을 보내기 전). 응답을 기다린 시간도 만료 계산에 넣는다.
+        let credentialReceivedAt = Date()
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
@@ -83,7 +94,7 @@ final class AuthViewModel: ObservableObject {
                     identityToken: identityToken,
                     authorizationCode: authorizationCode,
                     name: name,
-                    receivedAt: Date()
+                    receivedAt: credentialReceivedAt
                 )
                 return
             }

@@ -54,8 +54,8 @@ enum AuthInput {
 
     /// Apple identityToken(JWT) 본문의 email. 화면에 채워 주는 용도로만 쓴다(검증은 서버가 한다).
     nonisolated static func emailInAppleIdentityToken(_ token: String) -> String? {
-        let parts = token.split(separator: ".")
-        guard parts.count >= 2 else { return nil }
+        let parts = token.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3, !parts[1].isEmpty else { return nil }
         var payload = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         while payload.count % 4 != 0 { payload += "=" }
         guard let data = Data(base64Encoded: payload),
