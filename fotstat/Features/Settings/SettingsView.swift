@@ -40,7 +40,7 @@ struct SettingsView: View {
                             Text(user?.name ?? "—")
                                 .font(.system(size: 17, weight: .bold))
                                 .foregroundColor(t.text)
-                            Text(authManager.isGuest ? "게스트 모드" : (user?.email ?? "—"))
+                            Text(authManager.isGuest ? "게스트 모드" : (user?.displayEmail ?? "—"))
                                 .font(.system(size: 13))
                                 .foregroundColor(t.textSec)
                         }

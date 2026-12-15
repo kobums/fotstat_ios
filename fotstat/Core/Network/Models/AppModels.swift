@@ -8,12 +8,22 @@ struct AuthResponse: Decodable {
     let refresh: String?
     let user: User?
     let message: String?
+    /// 실패 이유를 구분하는 값. Apple 로그인에서 이메일이 겹치면 "email_in_use".
+    let reason: String?
 }
 
 struct User: Decodable, Identifiable {
     let id: Int
     let email: String
     let name: String
+
+    /// 화면에 보여 줄 이메일. 서버 내부 이메일(Apple 이메일 없이 만든 계정 `apple:<sub>`, 게스트 `guest:…`)은
+    /// 그대로 보이지 않게 바꾼다.
+    var displayEmail: String {
+        if email.hasPrefix("apple:") { return "Apple 계정" }
+        if email.hasPrefix("guest:") { return "게스트 모드" }
+        return email
+    }
 }
 
 // MARK: - Team
