@@ -79,6 +79,7 @@ struct LoginView: View {
                     .background(t.bgElev).cornerRadius(14)
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(t.lineStrong, lineWidth: 0.5))
                 }
+                .disabled(vm.isLoading)
 
                 // 게스트 둘러보기 (로그인 없이 앱 사용)
                 Button { Task { await vm.continueAsGuest() } } label: {
@@ -115,17 +116,18 @@ struct LoginView: View {
         .alert(
             "이미 가입된 이메일",
             isPresented: Binding(
-                get: { vm.appleEmailConflictMessage != nil },
-                set: { if !$0 { vm.appleEmailConflictMessage = nil } }
-            )
-        ) {
-            Button("이메일로 로그인") { vm.cancelAppleEmailConflict() }
+                get: { vm.appleConflict != nil },
+                set: { if !$0 { vm.appleConflict = nil } }
+            ),
+            presenting: vm.appleConflict
+        ) { conflict in
+            Button("이메일로 로그인") { vm.useEmailLoginInstead(conflict) }
             Button("Apple로 새 계정 만들기") {
-                Task { await vm.createSeparateAppleAccount() }
+                Task { await vm.createSeparateAppleAccount(conflict) }
             }
-            Button("취소", role: .cancel) { vm.cancelAppleEmailConflict() }
-        } message: {
-            Text(vm.appleEmailConflictMessage ?? "")
+            Button("취소", role: .cancel) {}
+        } message: { conflict in
+            Text(conflict.message)
         }
     }
 }

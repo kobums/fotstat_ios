@@ -16,6 +16,14 @@ struct User: Decodable, Identifiable {
     let id: Int
     let email: String
     let name: String
+
+    /// 화면에 보여 줄 이메일. 서버 내부 이메일(Apple 이메일 없이 만든 계정 `apple:<sub>`, 게스트 `guest:…`)은
+    /// 그대로 보이지 않게 바꾼다.
+    var displayEmail: String {
+        if email.hasPrefix("apple:") { return "Apple 계정" }
+        if email.hasPrefix("guest:") { return "게스트 모드" }
+        return email
+    }
 }
 
 // MARK: - Team
