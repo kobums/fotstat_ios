@@ -40,10 +40,13 @@ extension Endpoint {
 // MARK: - Auth
 
 extension Endpoint {
-    static func appleLogin(identityToken: String, authorizationCode: String, name: String) -> Endpoint {
+    /// createNewAccount: Apple 이메일로 이미 다른 계정이 있을 때(reason "email_in_use") 사용자가
+    /// "Apple로 새 계정 만들기"를 고르면 true 로 다시 보낸다.
+    static func appleLogin(identityToken: String, authorizationCode: String, name: String, createNewAccount: Bool = false) -> Endpoint {
         var body: [String: Any] = ["identityToken": identityToken]
         if !authorizationCode.isEmpty { body["authorizationCode"] = authorizationCode }
         if !name.isEmpty { body["name"] = name }
+        if createNewAccount { body["createNewAccount"] = true }
         return Endpoint(path: "/apple-auth", method: .POST, body: body, requiresAuth: false)
     }
 

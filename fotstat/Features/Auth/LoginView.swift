@@ -112,6 +112,21 @@ struct LoginView: View {
         .sheet(isPresented: $showRegister) {
             RegisterView().environment(\.fsTheme, t)
         }
+        .alert(
+            "이미 가입된 이메일",
+            isPresented: Binding(
+                get: { vm.appleEmailConflictMessage != nil },
+                set: { if !$0 { vm.appleEmailConflictMessage = nil } }
+            )
+        ) {
+            Button("이메일로 로그인") { vm.cancelAppleEmailConflict() }
+            Button("Apple로 새 계정 만들기") {
+                Task { await vm.createSeparateAppleAccount() }
+            }
+            Button("취소", role: .cancel) { vm.cancelAppleEmailConflict() }
+        } message: {
+            Text(vm.appleEmailConflictMessage ?? "")
+        }
     }
 }
 

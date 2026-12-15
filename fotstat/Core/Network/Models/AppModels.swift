@@ -8,6 +8,8 @@ struct AuthResponse: Decodable {
     let refresh: String?
     let user: User?
     let message: String?
+    /// 실패 이유를 구분하는 값. Apple 로그인에서 이메일이 겹치면 "email_in_use".
+    let reason: String?
 }
 
 struct User: Decodable, Identifiable {
